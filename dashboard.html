@@ -89,9 +89,7 @@
 
   list.innerHTML = tests
     .map(t => {
-      const label = t.test_number
-        ? `Mock ${String(t.test_number).padStart(2, "0")} — ${t.title}`
-        : t.title;
+     const label = t.title;
       return `<li style="margin:8px 0;"><a href="${t.url}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:none;">${label}</a></li>`;
     })
     .join("");
