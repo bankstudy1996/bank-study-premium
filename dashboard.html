@@ -66,10 +66,36 @@
     }
 
     async function loadTests() {
-      const { data: tests, error } = await sb.from("tests").select("id, title");
-      const section = document.getElementById("testsSection");
-      const list = document.getElementById("testsList");
-      section.style.display = "block";
+  const section = document.getElementById("testsSection");
+  const list = document.getElementById("testsList");
+  section.style.display = "block";
+
+  const { data: tests, error } = await sb
+    .from("tests")
+    .select("id, test_number, title, url")
+    .eq("is_published", true)
+    .order("test_number", { ascending: true });
+
+  if (error) {
+    console.error("loadTests error:", error);
+    list.innerHTML = `<li>Error loading tests: ${error.message}</li>`;
+    return;
+  }
+
+  if (!tests || tests.length === 0) {
+    list.innerHTML = "<li>No published tests yet.</li>";
+    return;
+  }
+
+  list.innerHTML = tests
+    .map(t => {
+      const label = t.test_number
+        ? `Mock ${String(t.test_number).padStart(2, "0")} — ${t.title}`
+        : t.title;
+      return `<li style="margin:8px 0;"><a href="${t.url}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:none;">${label}</a></li>`;
+    })
+    .join("");
+}
 
       if (error || !tests || tests.length === 0) {
         list.innerHTML = "<li>No published tests yet.</li>";
