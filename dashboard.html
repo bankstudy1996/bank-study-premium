@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank Study Premium — Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body style="background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;padding:2rem;">
+  <div style="max-width:720px;margin:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>Bank Study Premium</h2>
+      <button onclick="logout()" style="padding:8px 14px;cursor:pointer;">Logout</button>
+    </div>
+
+    <p id="userInfo" style="color:#94a3b8;"></p>
+
+    <div id="packageCard" style="background:#1e293b;padding:20px;border-radius:10px;margin:20px 0;">
+      <h3>50-Set Reasoning Prelims Test Series</h3>
+      <p>Price: <strong>₹50</strong> &nbsp;|&nbsp; Validity: <strong>120 Days</strong></p>
+      <p id="accessStatus" style="color:#38bdf8;">Checking access...</p>
+      <button id="buyBtn" onclick="startPayment()" style="display:none;padding:12px 20px;background:#22c55e;color:#0f172a;font-weight:bold;border:none;border-radius:6px;cursor:pointer;">
+        Pay ₹50 (Unlock 50 Tests)
+      </button>
+    </div>
+
+    <div id="testsSection" style="display:none;">
+      <h3>Your Tests</h3>
+      <ul id="testsList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://ampgjlqbxmzdlektdvpr.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_oM0r-Q9ZvxhTX6W9_-Ht1Q_XAm001DF";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        window.location.href = "login.html";
+        return;
+      }
+
+      document.getElementById("userInfo").textContent = "Logged in as: " + session.user.email;
+
+      const nowIso = new Date().toISOString();
+      const { data: purchases } = await sb
+        .from("purchases")
+        .select("valid_until, payment_status")
+        .eq("user_id", session.user.id)
+        .eq("payment_status", "paid")
+        .gt("valid_until", nowIso)
+        .order("valid_until", { ascending: false })
+        .limit(1);
+
+      if (purchases && purchases.length > 0) {
+        const expiry = new Date(purchases[0].valid_until).toLocaleDateString("en-IN");
+        document.getElementById("accessStatus").textContent = "Active Access — Valid until " + expiry;
+        loadTests();
+      } else {
+        document.getElementById("accessStatus").textContent = "No active subscription found.";
+        document.getElementById("buyBtn").style.display = "inline-block";
+      }
+    }
+
+    async function loadTests() {
+      const { data: tests, error } = await sb.from("tests").select("id, title");
+      const section = document.getElementById("testsSection");
+      const list = document.getElementById("testsList");
+      section.style.display = "block";
+
+      if (error || !tests || tests.length === 0) {
+        list.innerHTML = "<li>No published tests yet.</li>";
+        return;
+      }
+
+      list.innerHTML = tests.map(t => `<li style="margin:8px 0;">${t.title}</li>`).join("");
+    }
+
+    function startPayment() {
+      alert("Razorpay Edge Function will be connected in the next step.");
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      window.location.href = "login.html";
+    }
+
+    init();
+  </script>
+</body>
+</html>
