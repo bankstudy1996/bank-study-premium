@@ -97,14 +97,6 @@
     .join("");
 }
 
-      if (error || !tests || tests.length === 0) {
-        list.innerHTML = "<li>No published tests yet.</li>";
-        return;
-      }
-
-      list.innerHTML = tests.map(t => `<li style="margin:8px 0;">${t.title}</li>`).join("");
-    }
-
    async function startPayment() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) {
