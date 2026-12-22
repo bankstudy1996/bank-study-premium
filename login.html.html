@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank Study Premium — Login</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body style="background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;padding:2rem;">
+  <div style="max-width:420px;margin:auto;">
+    <h2>Bank Study Premium</h2>
+    <input id="fullName" type="text" placeholder="Full Name (for Sign Up)" style="width:100%;padding:10px;margin:6px 0;" />
+    <input id="email" type="email" placeholder="Email" required style="width:100%;padding:10px;margin:6px 0;" />
+    <input id="password" type="password" placeholder="Password (min 6 chars)" required style="width:100%;padding:10px;margin:6px 0;" />
+    <div style="display:flex;gap:10px;margin-top:10px;">
+      <button onclick="signIn()" style="flex:1;padding:10px;cursor:pointer;">Login</button>
+      <button onclick="signUp()" style="flex:1;padding:10px;cursor:pointer;">Sign Up</button>
+    </div>
+    <p id="status" style="margin-top:12px;color:#38bdf8;"></p>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://ampgjlqbxmzdeletdvpr.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_oM0r-Q9ZvxhTX6W9_-Ht1Q_XAm001DF";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    sb.auth.getSession().then(({ data }) => {
+      if (data.session) window.location.href = "dashboard.html";
+    });
+
+    async function signUp() {
+      const full_name = document.getElementById("fullName").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const { error } = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name } }
+      });
+      document.getElementById("status").textContent = error
+        ? error.message
+        : "Registered. Check your email to confirm (if enabled), then log in.";
+    }
+
+    async function signIn() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        document.getElementById("status").textContent = error.message;
+        return;
+      }
+      window.location.href = "dashboard.html";
+    }
+  </script>
+</body>
+</html>
