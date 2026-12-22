@@ -79,9 +79,60 @@
       list.innerHTML = tests.map(t => `<li style="margin:8px 0;">${t.title}</li>`).join("");
     }
 
-    function startPayment() {
-      alert("Razorpay Edge Function will be connected in the next step.");
-    }
+   async function startPayment() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/create-razorpay-order`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${session.access_token}`,
+      "apikey": SUPABASE_PUBLISHABLE_KEY,
+      "Content-Type": "application/json",
+    },
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.error || "Order creation failed");
+    return;
+  }
+
+  const rzp = new Razorpay({
+    key: data.key_id,
+    amount: data.order.amount,
+    currency: data.order.currency,
+    name: "Bank Study Premium",
+    description: "50-Set Reasoning Prelims Test Series (120 Days)",
+    order_id: data.order.id,
+    prefill: { email: session.user.email },
+    handler: async function (response) {
+      const verifyRes = await fetch(`${SUPABASE_URL}/functions/v1/verify-razorpay-payment`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${session.access_token}`,
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(response),
+      });
+
+      const verifyData = await verifyRes.json();
+      if (!verifyRes.ok) {
+        alert(verifyData.error || "Verification failed");
+        return;
+      }
+
+      alert("Payment verified! 120-day access unlocked.");
+      window.location.reload();
+    },
+  });
+
+  rzp.open();
+}
 
     async function logout() {
       await sb.auth.signOut();
