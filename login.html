@@ -25,6 +25,10 @@
       Reset email na mile to Spam / Junk folder zaroor check karein.
     </p>
     <p id="status" style="margin-top:12px;color:#38bdf8;"></p>
+    <div id="newPasswordBox" style="display:none;margin-top:16px;padding-top:12px;border-top:1px solid #334155;">
+      <input id="newPassword" type="password" placeholder="Enter new password (min 6 chars)" style="width:100%;padding:10px;margin:6px 0;" />
+      <button type="button" onclick="updatePassword()" style="width:100%;padding:10px;cursor:pointer;">Save New Password</button>
+    </div>
   </div>
 
   <script>
@@ -35,7 +39,7 @@
     sb.auth.getSession().then(({ data }) => {
       if (data.session) window.location.href = "dashboard.html";
     });
-
+ 
     async function signUp() {
       const full_name = document.getElementById("fullName").value.trim();
       const email = document.getElementById("email").value.trim();
@@ -49,6 +53,31 @@
         ? error.message
         : "Registered. Check your email to confirm (if enabled), then log in.";
     }
+    sb.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    document.getElementById("newPasswordBox").style.display = "block";
+    document.getElementById("status").textContent = "Naya password enter karke Save karein.";
+  }
+});
+
+async function updatePassword() {
+  const newPassword = document.getElementById("newPassword").value;
+  const statusEl = document.getElementById("status");
+
+  if (!newPassword || newPassword.length < 6) {
+    statusEl.textContent = "Password kam se kam 6 characters ka hona chahiye.";
+    return;
+  }
+
+  const { error } = await sb.auth.updateUser({ password: newPassword });
+
+  if (error) {
+    statusEl.textContent = "Error: " + error.message;
+  } else {
+    statusEl.textContent = "Password update ho gaya! Ab naye password se Login karein.";
+    document.getElementById("newPasswordBox").style.display = "none";
+  }
+}
 async function resetPassword() {
   const email = document.getElementById("email").value.trim();
   const statusEl = document.getElementById("status");
