@@ -31,7 +31,10 @@
     </div>
   </div>
 
-  <script>
+  <script
+    const SUPABASE_URL = "https://ampgjlqbxmzdlektdvpr.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_oM0r-Q9ZvxhTX6W9_-Ht1Q_XAm001DF";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     const isRecovery = window.location.hash.includes("type=recovery") || window.location.search.includes("type=recovery");
 
 sb.auth.getSession().then(({ data }) => {
