@@ -46,12 +46,7 @@ sb.auth.getSession().then(({ data }) => {
 if (isRecovery) {
   document.getElementById("newPasswordBox").style.display = "block";
   document.getElementById("status").textContent = "Naya password enter karke Save karein.";
-}
-
-    sb.auth.getSession().then(({ data }) => {
-      if (data.session) window.location.href = "dashboard.html";
-    });
- 
+} 
     async function signUp() {
       const full_name = document.getElementById("fullName").value.trim();
       const email = document.getElementById("email").value.trim();
