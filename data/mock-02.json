@@ -1,0 +1,18 @@
+[
+  {
+    "num": 1,
+    "dir_en": "Study the following information carefully and answer the question below.",
+    "dir_hi": "निम्नलिखित जानकारी का ध्यानपूर्वक अध्ययन करें और नीचे दिए गए प्रश्न का उत्तर दें।",
+    "q_en": "Sample Mock 02 question — replace with your Set 02 puzzle/question.",
+    "q_hi": "मॉक 02 का सैंपल प्रश्न — यहाँ अपना सेट 02 का प्रश्न डालें।",
+    "options": [
+      "Option A / विकल्प A",
+      "Option B / विकल्प B",
+      "Option C / विकल्प C",
+      "Option D / विकल्प D",
+      "None of these / इनमें से कोई नहीं"
+    ],
+    "answer": 0,
+    "sol": "Placeholder explanation for Mock 02 Q1."
+  }
+]
