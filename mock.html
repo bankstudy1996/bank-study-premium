@@ -830,6 +830,36 @@ function submitTest(auto) {
     </div>
   `;
 }
+const MOCK_01_FALLBACK = typeof QUESTIONS !== "undefined" ? QUESTIONS : [];
+let ACTIVE_QUESTIONS = MOCK_01_FALLBACK;
+let DRAFT_KEY = `bsp_attempt_set_${SET_NUM}`;
+
+async function loadQuestionsForSet() {
+  if (SET_NUM === 1) {
+    ACTIVE_QUESTIONS = MOCK_01_FALLBACK;
+    return;
+  }
+  const res = await fetch(`./data/mock-${String(SET_NUM).padStart(2, "0")}.json`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Set ${SET_NUM} data not found`);
+  const data = await res.json();
+  if (Array.isArray(data) && data.length > 0) ACTIVE_QUESTIONS = data;
+}
+
+(async function initSetLoader() {
+  await enforceAccessGuard();
+  await loadQuestionsForSet();
+  if (SET_NUM !== 1) {
+    QUESTIONS.splice(0, QUESTIONS.length, ...ACTIVE_QUESTIONS);
+    DRAFT_KEY = `bsp_attempt_set_${SET_NUM}`;
+    userAnswers = new Array(QUESTIONS.length).fill(null);
+    statusArr = new Array(QUESTIONS.length).fill("notvis");
+    qTimeSpent = new Array(QUESTIONS.length).fill(0);
+    remainingSeconds = TOTAL_SECONDS;
+    loadDraft();
+    document.getElementById("topBarTitle").textContent =
+      `SBI / IBPS Prelims 2026 : Reasoning Section Test ${String(SET_NUM).padStart(2, "0")}`;
+  }
+})();
 </script>
 </body>
 </html>
