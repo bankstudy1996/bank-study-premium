@@ -832,8 +832,6 @@ function submitTest(auto) {
 }
 const MOCK_01_FALLBACK = typeof QUESTIONS !== "undefined" ? QUESTIONS : [];
 let ACTIVE_QUESTIONS = MOCK_01_FALLBACK;
-let DRAFT_KEY = `bsp_attempt_set_${SET_NUM}`;
-
 async function loadQuestionsForSet() {
   if (SET_NUM === 1) {
     ACTIVE_QUESTIONS = MOCK_01_FALLBACK;
