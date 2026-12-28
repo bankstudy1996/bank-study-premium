@@ -26,6 +26,56 @@
     .db-tests ul { margin: 10px 0 0; padding-left: 18px; }
     .db-tests li { margin: 8px 0; }
     .db-tests a { color: var(--accent); text-decoration: none; }
+
+    /* 4 cards per row on desktop (Step 4 ready) */
+    .mock-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .mock-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+    .mock-card.row-locked { opacity: 0.92; }
+    .mock-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+    }
+    .mock-card-title {
+      font-size: 15.5px;
+      line-height: 1.35;
+      margin-top: 8px;
+      display: block;
+    }
+    .mock-card-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .mock-card-specs strong { color: var(--text, #f8fafc); }
+    @media (max-width: 1120px) {
+      .mock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .mock-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -67,17 +117,8 @@
       </div>
     </section>
 
-    <div class="toolbar">
-      <div class="filter-tabs">
-        <button class="tab-btn active" data-filter="all" onclick="setFilter('all', this)">All (50)</button>
-        <button class="tab-btn" data-filter="free" onclick="setFilter('free', this)">Free (1)</button>
-        <button class="tab-btn" data-filter="unlocked" onclick="setFilter('unlocked', this)">Unlocked</button>
-        <button class="tab-btn" data-filter="locked" onclick="setFilter('locked', this)">Locked</button>
-      </div>
-      <div id="progressSummary" style="font-size:13px;color:var(--muted);">1 Free • 49 Locked</div>
-    </div>
-
-    <section id="mockList" class="mock-list"></section>
+    <!-- Step 3: Live filter bar & counter removed -->
+    <section id="mockList" class="mock-grid"></section>
 
     <section id="testsSection" class="db-tests" style="display:none;">
       <h3 style="margin:0;font-size:17px;">Your Published Tests (Supabase)</h3>
@@ -99,7 +140,7 @@
       </p>
       <div class="lock-actions">
         <button class="btn btn-ghost" onclick="closeUnlockModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="closeUnlockModal(); startPayment();">Pay ₹50 & Unlock</button>
+        <button class="btn btn-primary" onclick="closeUnlockModal(); startPayment();">Pay ₹50 &amp; Unlock</button>
       </div>
     </div>
   </div>
@@ -111,9 +152,27 @@
 
     const TOTAL_SETS = 50;
     let hasSubscription = false;
-    let currentFilter = "all";
     let currentSession = null;
     let publishedTestsMap = new Map();
+
+    function getFreeMock01Draft() {
+      try {
+        const raw = localStorage.getItem("bsp_free_mock_01_v1");
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        const answered = Array.isArray(parsed.userAnswers)
+          ? parsed.userAnswers.filter((x) => x !== null).length
+          : 0;
+        return {
+          answered,
+          submitted: Boolean(parsed.submitted),
+          netScore: parsed.netScore,
+          targetLabel: parsed.targetLabel || ""
+        };
+      } catch (_) {
+        return null;
+      }
+    }
 
     async function init() {
       const { data: { session } } = await sb.auth.getSession();
@@ -137,7 +196,6 @@
       const badge = document.getElementById("accessBadge");
       const buyBtn = document.getElementById("buyBtn");
       const actionBox = document.getElementById("heroActionBox");
-      const summary = document.getElementById("progressSummary");
 
       if (purchases && purchases.length > 0) {
         hasSubscription = true;
@@ -145,15 +203,13 @@
         badge.textContent = "Active — Valid until " + expiry;
         badge.className = "pill pill-active";
         buyBtn.style.display = "none";
-        actionBox.innerHTML = `<a class="btn btn-accent" href="mock.html?set=1">Start Mock 1 →</a>`;
-        summary.textContent = "All 50 Sets Unlocked";
+        actionBox.innerHTML = `<a class="btn btn-accent" href="./free-mock-01.html">Start Free Mock 1 →</a>`;
         await loadTests();
       } else {
         hasSubscription = false;
         badge.textContent = "Sets 02–50 Locked";
         badge.className = "pill pill-locked";
         buyBtn.style.display = "inline-block";
-        summary.textContent = "1 Free • 49 Locked";
       }
 
       renderMockList();
@@ -187,53 +243,60 @@
         .join("");
     }
 
-    function setFilter(filter, btn) {
-      currentFilter = filter;
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderMockList();
-    }
-
     function renderMockList() {
       const list = document.getElementById("mockList");
-      const rows = [];
+      const freeDraft = getFreeMock01Draft();
+      const cards = [];
 
       for (let i = 1; i <= TOTAL_SETS; i++) {
         const isFree = i === 1;
         const isUnlocked = isFree || hasSubscription;
-
-        if (currentFilter === "free" && !isFree) continue;
-        if (currentFilter === "unlocked" && !isUnlocked) continue;
-        if (currentFilter === "locked" && isUnlocked) continue;
-
         const num = String(i).padStart(2, "0");
         const dbTest = publishedTestsMap.get(i);
-        const targetHref = dbTest && dbTest.url ? dbTest.url : `mock.html?set=${i}`;
-        const saved = localStorage.getItem(`bsp_attempt_set_${i}`);
-        const ctaLabel = !isUnlocked ? "Unlock" : saved ? "Start / Resume" : "Start Test";
 
-        const badgeHtml = isFree
-          ? `<span class="pill pill-free">Free Preview</span>`
-          : isUnlocked
-            ? `<span class="pill pill-active">Unlocked</span>`
-            : `<span class="pill pill-locked">Locked</span>`;
+        const targetHref = isFree
+          ? "./free-mock-01.html"
+          : (dbTest && dbTest.url ? dbTest.url : `mock.html?set=${i}`);
+
+        const saved = isFree
+          ? (freeDraft && (freeDraft.answered > 0 || freeDraft.submitted))
+          : Boolean(localStorage.getItem(`bsp_attempt_set_${i}`));
+
+        let badgeHtml = isUnlocked
+          ? `<span class="pill pill-active">Unlocked</span>`
+          : `<span class="pill pill-locked">Locked</span>`;
+
+        let ctaLabel = !isUnlocked ? "Unlock" : saved ? "Start / Resume" : "Start Test";
+
+        if (isFree) {
+          if (freeDraft?.submitted) {
+            const scoreText = freeDraft.netScore != null ? ` • ${freeDraft.netScore}/35` : "";
+            badgeHtml = `<span class="pill pill-active">Completed${scoreText}</span>`;
+            ctaLabel = "View / Re-Attempt";
+          } else if (freeDraft?.answered) {
+            badgeHtml = `<span class="pill pill-free">Draft (${freeDraft.answered}/35)</span>`;
+            ctaLabel = "Resume Test";
+          } else {
+            badgeHtml = `<span class="pill pill-free">Free Preview</span>`;
+          }
+        }
 
         const actionHtml = isUnlocked
-          ? `<a class="btn btn-accent" href="${targetHref}">${ctaLabel}</a>`
-          : `<button class="btn" onclick="openUnlockModal(${i})">${ctaLabel}</button>`;
+          ? `<a class="btn btn-accent" style="width:100%;text-align:center;" href="${targetHref}">${ctaLabel}</a>`
+          : `<button class="btn" style="width:100%;" onclick="openUnlockModal(${i})">${ctaLabel}</button>`;
 
-        rows.push(`
-          <article class="mock-row ${isUnlocked ? "" : "row-locked"}">
+        cards.push(`
+          <article class="mock-card ${isUnlocked ? "" : "row-locked"}">
             <div>
-              <div style="font-size:12px;color:var(--muted);letter-spacing:0.5px;">MOCK ${i} OF ${TOTAL_SETS}</div>
-              <div style="display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap;">
-                <strong style="font-size:16px;">${dbTest?.title || `Reasoning Prelims Sectional Set ${num}`}</strong>
+              <div class="mock-card-top">
+                <span>MOCK ${i} OF ${TOTAL_SETS}</span>
                 ${badgeHtml}
               </div>
-              <div class="mock-specs">
-                <div><strong>35</strong>Questions</div>
-                <div><strong>20 Min</strong>Duration</div>
-                <div><strong>35</strong>Max Marks</div>
+              <strong class="mock-card-title">${dbTest?.title || `Reasoning Prelims Sectional Set ${num}`}</strong>
+              <div class="mock-card-specs">
+                <div><strong>35</strong> Qs</div>
+                <div><strong>20 Min</strong></div>
+                <div><strong>35</strong> Marks</div>
               </div>
             </div>
             <div>${actionHtml}</div>
@@ -241,7 +304,7 @@
         `);
       }
 
-      list.innerHTML = rows.join("");
+      list.innerHTML = cards.join("");
     }
 
     function openUnlockModal(setNum) {
