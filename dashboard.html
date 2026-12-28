@@ -8,6 +8,7 @@
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <link rel="stylesheet" href="styles.css" />
   <style>
+    .container { max-width: 1220px; }
     .hero-sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
     .lock-backdrop {
       position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
@@ -27,7 +28,7 @@
     .db-tests li { margin: 8px 0; }
     .db-tests a { color: var(--accent); text-decoration: none; }
 
-    /* 4 cards per row on desktop (Step 4 ready) */
+    /* Step 4: 4 cards per row on desktop */
     .mock-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -117,7 +118,7 @@
       </div>
     </section>
 
-    <!-- Step 3: Live filter bar & counter removed -->
+    <!-- Step 3 & 4: Filter bar removed, 4-column grid active -->
     <section id="mockList" class="mock-grid"></section>
 
     <section id="testsSection" class="db-tests" style="display:none;">
@@ -254,12 +255,13 @@
         const num = String(i).padStart(2, "0");
         const dbTest = publishedTestsMap.get(i);
 
+        // Step 5: Mock 1 strictly bound to ./free-mock-01.html
         const targetHref = isFree
           ? "./free-mock-01.html"
           : (dbTest && dbTest.url ? dbTest.url : `mock.html?set=${i}`);
 
         const saved = isFree
-          ? (freeDraft && (freeDraft.answered > 0 || freeDraft.submitted))
+          ? Boolean(freeDraft && (freeDraft.answered > 0 || freeDraft.submitted))
           : Boolean(localStorage.getItem(`bsp_attempt_set_${i}`));
 
         let badgeHtml = isUnlocked
