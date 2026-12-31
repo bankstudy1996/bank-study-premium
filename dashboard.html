@@ -77,9 +77,14 @@
     @media (max-width: 1120px) {
       .mock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 600px) {
-      .mock-grid { grid-template-columns: 1fr; }
-    }
+  @media (max-width: 600px) {
+  .mock-grid { grid-template-columns: 1fr; }
+  .mock-card-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
   </style>
 </head>
 <body>
